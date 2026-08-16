@@ -1,0 +1,10 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Weavers xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="FodyWeavers.xsd">
+  <!--
+    Costura embeds managed CopyLocal assemblies (FfiSharp.dll, MessagePack.dll).
+    IncludeRuntimeReferences='false' stops it from also auto-embedding the native
+    libffi files that FfiSharp exposes as `<None CopyToOutputDirectory>` items
+    under runtimes/ — preon embeds those natives itself as EmbeddedResource.
+  -->
+  <Costura IncludeRuntimeReferences='false' />
+</Weavers>

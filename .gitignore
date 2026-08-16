@@ -1,0 +1,42 @@
+# ---------------------------------------------------------------------------
+# preon — .gitignore
+# ---------------------------------------------------------------------------
+
+# --- .NET / MSBuild build outputs ---
+bin/
+obj/
+[Bb]in/
+[Oo]bj/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vs/
+TestResults/
+*.nupkg
+*.snupkg
+
+# --- Node.js / webpack (jsbootstrap) ---
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+*.log
+
+# --- OS / editor noise ---
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*~
+.idea/
+.vscode/
+
+# ---------------------------------------------------------------------------
+# Notes
+# ---------------------------------------------------------------------------
+# package-lock.json is intentionally tracked for reproducible installs.
+#
+# jsbootstrap/dist/preon.js is intentionally tracked: it is the webpack bundle
+# that gets embedded into the executable as a build resource (like the vendored
+# native/ libraries), so the repo builds without requiring node/npm.

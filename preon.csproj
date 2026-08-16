@@ -1,0 +1,107 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFrameworks>net8.0;net48</TargetFrameworks>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <RootNamespace>Preon</RootNamespace>
+    <AssemblyName>preon</AssemblyName>
+    <Description>A single-file generic .NET bridge over WebUI, driven through FfiSharp/libffi.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../ffisharp/src/FfiSharp/FfiSharp.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- MessagePack 3.1.x ships net472 + netstandard2.0 + net8.0 targets (net48
+         compatible) and contains the 2.x security fixes. Matches wion's 3.1.7. -->
+    <PackageReference Include="MessagePack" Version="3.1.7" />
+    <!-- Repack mode (-add/-out/-icon) rewrites the assembly to embed extra resources. -->
+    <PackageReference Include="Mono.Cecil" Version="0.11.6" />
+    <!-- Single-file output: embed managed assemblies into the exe. -->
+    <PackageReference Include="Costura.Fody" Version="6.2.0">
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Fody" Version="6.9.3">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <!-- Reference assemblies so `dotnet build -f net48` works on Linux. -->
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" Condition="'$(TargetFramework)' == 'net48'" />
+  </ItemGroup>
+
+  <!--
+    Embedded resources must not be treated as culture-specific satellites.
+    Without this, MSBuild's AssignCulture task mistakes the "so" in
+    "libffi.so.8" for the Somali culture and emits a so/preon.resources.dll
+    satellite instead of embedding the bytes in the main assembly.
+  -->
+  <ItemDefinitionGroup>
+    <EmbeddedResource>
+      <WithCulture>false</WithCulture>
+    </EmbeddedResource>
+  </ItemDefinitionGroup>
+
+  <ItemGroup>
+    <!--
+      Native binaries are vendored under native/<rid>/ and embedded as resources,
+      then extracted to a temp dir at startup (see README for their upstream
+      sources: WebUI and libffi). Costura only handles managed assemblies, so
+      these are explicit EmbeddedResource entries.
+    -->
+    <EmbeddedResource Include="native/linux-x64/libwebui-2.so">
+      <LogicalName>native.linux.libwebui-2.so</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="native/win-x64/libwebui-2.dll">
+      <LogicalName>native.win-x64.libwebui-2.dll</LogicalName>
+    </EmbeddedResource>
+
+    <EmbeddedResource Include="native/linux-x64/libffi.so.8">
+      <LogicalName>native.linux.libffi.so.8</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="native/win-x64/libffi-8.dll">
+      <LogicalName>native.win-x64.libffi-8.dll</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="native/win-x86/libffi-8.dll">
+      <LogicalName>native.win-x86.libffi-8.dll</LogicalName>
+    </EmbeddedResource>
+
+    <!-- Restricted WebUI header consumed by FfiSharp at runtime (extracted to temp). -->
+    <EmbeddedResource Include="webui.min.h">
+      <LogicalName>webui.min.h</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Default UI assets, served from a temp folder unless -folder/-file overrides. -->
+    <EmbeddedResource Include="jsbootstrap/index.html">
+      <LogicalName>index.html</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="jsbootstrap/dist/preon.js">
+      <LogicalName>preon.js</LogicalName>
+    </EmbeddedResource>
+    <!-- Default runtime titlebar icon (SVG). Override with `-iconfile`, or add a
+         custom one at repack time with `-add app_icon.svg`. -->
+    <EmbeddedResource Include="jsbootstrap/app_icon.svg">
+      <LogicalName>app_icon.svg</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+
+  <!--
+    FfiSharp's csproj marks its vendored libffi as `<None CopyToOutputDirectory>`,
+    which flows transitively here and leaves loose libffi*.{so,dll} files next to
+    the exe. preon embeds those natives itself, so remove the stray copies.
+  -->
+  <Target Name="RemoveLooseNativeBinaries" AfterTargets="Build">
+    <ItemGroup>
+      <_LooseNatives Include="$(TargetDir)libffi*" />
+      <_LooseNatives Include="$(TargetDir)libwebui-2*" />
+    </ItemGroup>
+    <Delete Files="@(_LooseNatives)" />
+    <RemoveDir Directories="$(TargetDir)so" />
+    <RemoveDir Directories="$(TargetDir)dll" />
+  </Target>
+
+</Project>
